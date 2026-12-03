@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DevScope — Test Everywhere</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{background:#0b1020;color:#e5e7eb}
+  .card{background:#121a33;border:1px solid #223055;border-radius:12px}
+  .inp{background:#0b1226;border:1px solid #2a3a6a;border-radius:8px;padding:6px 10px;color:#e5e7eb}
+  .btn{background:#4f46e5;color:#fff;border-radius:8px;padding:7px 14px;font-weight:600}
+  .btn:hover{background:#6366f1}.btn:disabled{opacity:.5}
+  .btn2{background:#1e2a52;color:#cbd5e1;border-radius:8px;padding:6px 12px;font-size:13px}
+  .btn2:hover{background:#2a3a6a}
+  .tab{padding:8px 14px;border-radius:8px;color:#94a3b8;cursor:pointer}
+  .tab.on{background:#1e2a52;color:#fff}
+  .sev-critical{background:#7f1d1d}.sev-high{background:#b91c1c}.sev-medium{background:#b45309}
+  .sev-low{background:#1d4ed8}.sev-info{background:#475569}
+  .shot-box{max-height:520px;overflow:auto;background:#fff;border-radius:8px}
+  .shot-box img{display:block;width:100%;cursor:zoom-in}
+  code{background:#0b1226;padding:1px 5px;border-radius:4px;color:#93c5fd;font-size:12px;word-break:break-all}
+  details>summary{cursor:pointer;color:#a5b4fc}
+</style>
+</head>
+<body class="min-h-screen">
+<header class="px-6 py-4 border-b border-slate-800">
+  <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
+    <div><span class="text-2xl font-extrabold text-indigo-400">Dev</span><span class="text-2xl font-extrabold">Scope</span>
+      <div class="text-xs text-slate-400">Test Everywhere. Detect Every Issue. Build Better Websites.</div></div>
+    <nav class="flex gap-1 flex-wrap">
+      <div class="tab on" data-tab="test">Test</div><div class="tab" data-tab="bp">Breakpoints</div>
+      <div class="tab" data-tab="live">Live</div><div class="tab" data-tab="cmp">Compare</div>
+      <div class="tab" data-tab="hist">History</div>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto p-4 space-y-4">
+<div class="text-xs text-amber-300 bg-amber-950/40 border border-amber-800 rounded-lg px-3 py-2">
+  ⚠ Environments are <b>browser-engine + viewport emulation</b> running on the server's OS — not genuine Windows/macOS/iOS/Android
+  and not physical devices. Chromium covers Blink (Chrome/Edge/Opera share it); WebKit is Safari-compatible, not real Safari.
+</div>
+
+<!-- TEST -->
+<section id="tab-test" class="space-y-4">
+  <div class="card p-4 space-y-3">
+    <div class="flex gap-2 flex-wrap">
+      <input id="url" class="inp flex-1 min-w-[260px]" placeholder="https://example.com" value="https://example.com">
+      <button class="btn" id="runBtn" onclick="startTest()">Run test</button>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div><div class="font-semibold mb-1">Browser engines</div><div id="browsers" class="space-y-1 text-sm"></div></div>
+      <div class="md:col-span-2"><div class="font-semibold mb-1">Device presets</div><div id="presets" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div></div>
+    </div>
+    <div class="border-t border-slate-800 pt-3">
+      <div class="font-semibold mb-1">Custom resolution</div>
+      <div class="flex gap-2 flex-wrap items-center text-sm">
+        W <input id="cw" type="number" class="inp w-24" value="412"> H <input id="ch" type="number" class="inp w-24" value="915">
+        DPR <input id="cdpr" type="number" step="0.25" class="inp w-20" value="2.5">
+        <label><input type="checkbox" id="cland"> Landscape</label>
+        <label><input type="checkbox" id="cmob" checked> Mobile</label>
+        <label><input type="checkbox" id="ctouch" checked> Touch</label>
+        <button class="btn2" onclick="addCustom()">+ Add</button>
+        <div id="chips" class="flex gap-2 flex-wrap"></div>
+      </div>
+    </div>
+    <div class="flex gap-4 text-sm items-center flex-wrap">
+      <label><input type="checkbox" id="fullpage" checked> Full-page screenshots</label>
+      <label><input type="checkbox" id="sync"> Synchronized scrolling</label>
+      <label>Severity filter
+        <select id="sevFilter" class="inp" onchange="renderSession(curSession,true)">
+          <option value="all">All</option><option value="high">High+</option><option value="medium">Medium+</option><option value="low">Low+</option>
+        </select></label>
+    </div>
+  </div>
+  <div id="summary"></div>
+  <div id="grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+</section>
+
+<!-- BREAKPOINTS -->
+<section id="tab-bp" class="hidden space-y-4">
+  <div class="card p-4 flex gap-2 flex-wrap items-center text-sm">
+    <input id="bpurl" class="inp flex-1 min-w-[240px]" placeholder="https://example.com">
+    <select id="bpbrowser" class="inp"><option>chromium</option><option>firefox</option><option>webkit</option></select>
+    Min <input id="bpmin" type="number" class="inp w-20" value="320"> Max <input id="bpmax" type="number" class="inp w-20" value="1440">
+    Step <input id="bpstep" type="number" class="inp w-20" value="40"> H <input id="bph" type="number" class="inp w-20" value="900">
+    <button class="btn" id="bpBtn" onclick="scanBp()">Scan breakpoints</button>
+  </div>
+  <div id="bpout"></div>
+</section>
+
+<!-- LIVE -->
+<section id="tab-live" class="hidden space-y-3">
+  <div class="card p-4 flex gap-2 flex-wrap items-center text-sm">
+    <input id="lurl" class="inp flex-1 min-w-[240px]" placeholder="https://example.com">
+    <select id="lbrowser" class="inp"><option>chromium</option><option>firefox</option><option>webkit</option></select>
+    <select id="lpreset" class="inp"></select>
+    <button class="btn" id="lstart" onclick="liveStart()">Start session</button>
+    <button class="btn2" onclick="liveStop()">Stop</button>
+  </div>
+  <div id="livebox" class="hidden card p-3 space-y-2">
+    <div class="flex gap-2 flex-wrap items-center text-sm">
+      <button class="btn2" onclick="liveAct({op:'back'})">← Back</button>
+      <input id="lnav" class="inp flex-1 min-w-[200px]" placeholder="Navigate to URL…">
+      <button class="btn2" onclick="liveAct({op:'goto',url:$('#lnav').value})">Go</button>
+      <input id="ltype" class="inp w-48" placeholder="Text to type…">
+      <button class="btn2" onclick="liveAct({op:'type',text:$('#ltype').value});$('#ltype').value=''">Type</button>
+      <button class="btn2" onclick="liveAct({op:'key',key:'Enter'})">Enter</button>
+      <button class="btn2" onclick="liveAct({op:'key',key:'Tab'})">Tab</button>
+      <button class="btn2" onclick="liveAct({op:'key',key:'Backspace'})">⌫</button>
+      <span id="lmeta" class="text-xs text-slate-400"></span>
+    </div>
+    <div class="text-xs text-slate-500">Click on the image to click in the page · mouse wheel to scroll · frames are screenshots streamed from a real browser.</div>
+    <div class="overflow-auto bg-black rounded-lg" style="max-height:75vh"><img id="lframe" class="mx-auto" style="max-width:100%;cursor:pointer"></div>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section id="tab-cmp" class="hidden space-y-4">
+  <div class="card p-4 flex gap-2 flex-wrap items-center text-sm">
+    A <select id="cmpA" class="inp max-w-xs"></select> B <select id="cmpB" class="inp max-w-xs"></select>
+    Threshold <input id="cmpT" type="range" min="0" max="80" value="16"> <span id="cmpTv">16</span>
+    <label><input type="checkbox" id="cmpN" checked> Ignore noise</label>
+    <button class="btn" onclick="runDiff()">Compare</button>
+  </div>
+  <div id="cmpout"></div>
+</section>
+
+<!-- HISTORY -->
+<section id="tab-hist" class="hidden"><div id="hist" class="space-y-2"></div></section>
+</main>
+
+<div id="zoom" class="hidden fixed inset-0 bg-black/90 z-50 overflow-auto p-4" onclick="this.classList.add('hidden')">
+  <img id="zoomImg" class="mx-auto bg-white">
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,method='GET',body){
+  const r=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.detail?(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail)):r.statusText);
+  return j;
+}
+const SEVS=['critical','high','medium','low','info'];
+const DEFAULTS=['Desktop-1920x1080','Tablet-768x1024','Mobile-390x844'];
+let PRESETS=[],BROWSERS=[],custom=[],pollTimer=null,curSession=null,lastSig='';
+
+// ---------- tabs ----------
+$$('.tab').forEach(t=>t.onclick=()=>{
+  $$('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  ['test','bp','live','cmp','hist'].forEach(n=>$('#tab-'+n).classList.toggle('hidden',n!==t.dataset.tab));
+  if(t.dataset.tab==='hist')loadHistory(); if(t.dataset.tab==='cmp')loadCompare();
+});
+function zoom(src){$('#zoomImg').src=src;$('#zoom').classList.remove('hidden')}
+
+// ---------- init ----------
+async function init(){
+  const p=await api('/api/presets'); PRESETS=p.presets; BROWSERS=p.browsers;
+  $('#browsers').innerHTML=BROWSERS.map(b=>`<label class="flex items-start gap-2"><input type="checkbox" class="bsel mt-1" value="${b.id}" ${b.id==='chromium'?'checked':''}>
+    <span><b>${esc(b.label)}</b> <span class="text-xs text-slate-400">${esc(b.engine)} — ${esc(b.covers)}</span></span></label>`).join('');
+  const cats=[...new Set(PRESETS.map(x=>x.category))];
+  $('#presets').innerHTML=cats.map(c=>`<div><div class="text-sm font-semibold text-slate-300 mb-1">${c}</div>`+
+    PRESETS.filter(x=>x.category===c).map(x=>`<label class="block text-sm"><input type="checkbox" class="psel" value="${x.id}" ${DEFAULTS.includes(x.id)?'checked':''}> ${x.label} <span class="text-xs text-slate-500">@${x.dpr}x</span></label>`).join('')+'</div>').join('');
+  $('#lpreset').innerHTML=PRESETS.map(x=>`<option value="${x.id}" ${x.id==='Desktop-1280x720'?'selected':''}>${x.category} ${x.label}</option>`).join('');
+  $('#cmpT').oninput=e=>$('#cmpTv').textContent=e.target.value;
+  const last=new URLSearchParams(location.search).get('session'); if(last)watch(last);
+}
+init().catch(e=>alert('Init failed: '+e.message));
+
+// ---------- custom targets ----------
+function addCustom(){
+  custom.push({device:'Custom',width:+$('#cw').value,height:+$('#ch').value,dpr:+$('#cdpr').value||1,
+    landscape:$('#cland').checked,mobile:$('#cmob').checked,touch:$('#ctouch').checked}); renderChips();
+}
+function renderChips(){
+  $('#chips').innerHTML=custom.map((c,i)=>`<span class="bg-slate-700 rounded px-2 py-1 text-xs">${c.width}×${c.height}@${c.dpr}x${c.landscape?' L':''}
+    <a class="cursor-pointer text-red-300" onclick="custom.splice(${i},1);renderChips()">✕</a></span>`).join('');
+}
+
+// ---------- run test ----------
+async function startTest(){
+  const url=$('#url').value.trim(); if(!url)return alert('Enter a URL');
+  const bs=$$('.bsel:checked').map(x=>x.value);
+  const ps=$$('.psel:checked').map(x=>PRESETS.find(p=>p.id===x.value));
+  const devices=[...ps.map(p=>({device:p.category+' '+p.label,width:p.width,height:p.height,dpr:p.dpr,mobile:p.mobile,touch:p.touch,landscape:false})),...custom];
+  const targets=[]; for(const b of bs)for(const d of devices)targets.push({browser:b,...d});
+  if(!targets.length)return alert('Select at least one browser and one device');
+  if(targets.length>24)return alert(`Max 24 combinations per session (you selected ${targets.length})`);
+  $('#runBtn').disabled=true;
+  try{const s=await api('/api/sessions','POST',{url,targets,full_page:$('#fullpage').checked}); lastSig=''; watch(s.id);}
+  catch(e){alert(e.message);$('#runBtn').disabled=false}
+}
+function watch(id){
+  clearInterval(pollTimer);
+  const tick=async()=>{
+    try{
+      const s=await api('/api/sessions/'+id); curSession=s; renderSession(s);
+      if(s.status!=='running'){clearInterval(pollTimer);$('#runBtn').disabled=false;}
+    }catch(e){clearInterval(pollTimer);$('#runBtn').disabled=false;}
+  };
+  tick(); pollTimer=setInterval(tick,1500);
+}
+const sevOK=s=>{const f=$('#sevFilter').value; if(f==='all')return true; return SEVS.indexOf(s)<=SEVS.indexOf(f);};
+function renderSession(s,force){
+  if(!s)return;
+  const sig=s.id+'|'+s.results.length+'|'+s.status;
+  if(!force&&sig===lastSig)return; lastSig=sig;
+  const counts={}; s.results.forEach(r=>r.issues.forEach(i=>counts[i.severity]=(counts[i.severity]||0)+1));
+  const pct=s.total?Math.round(s.done/s.total*100):0;
+  $('#summary').innerHTML=`<div class="card p-3 space-y-2">
+    <div class="flex justify-between flex-wrap gap-2 items-center"><div><b>${esc(s.url)}</b> <span class="text-xs text-slate-400">· session ${esc(s.id)} · ${esc(s.status)} ${s.done}/${s.total}</span></div>
+    <div class="flex gap-2"><a class="btn2" href="/api/sessions/${s.id}/export?format=json">Export JSON</a><a class="btn2" href="/api/sessions/${s.id}/export?format=md">Export Markdown</a></div></div>
+    <div class="h-1.5 bg-slate-800 rounded"><div class="h-1.5 bg-indigo-500 rounded" style="width:${pct}%"></div></div>
+    <div class="flex gap-2 text-xs flex-wrap">${SEVS.map(k=>`<span class="sev-${k} rounded px-2 py-0.5">${k}: ${counts[k]||0}</span>`).join('')}</div>
+    ${s.error?`<div class="text-red-300 text-sm">${esc(s.error)}</div>`:''}</div>`;
+  $('#grid').innerHTML=s.results.map(card).join('');
+}
+function card(r){
+  const iss=r.issues.filter(i=>sevOK(i.severity)); const em=(r.metrics||{}).emulation;
+  const head=`<div class="flex items-start justify-between gap-2"><div><b>${esc(r.browser)}</b> · ${esc(r.device)}
+    <div class="text-xs text-slate-400">${r.width}×${r.height} @${r.dpr}x ${r.mobile?'· mobile':''} ${r.touch?'· touch':''} ${r.duration?'· '+r.duration+'s':''}</div></div>
+    ${em?`<span class="text-[10px] px-2 py-0.5 rounded bg-slate-700 whitespace-nowrap" title="${esc(em.note)}">${esc(em.engine)} · emulated</span>`:''}</div>`;
+  if(r.error)return `<div class="card p-3 space-y-2">${head}<div class="text-red-300 text-sm">${esc(r.error)}</div></div>`;
+  const list=iss.length?iss.map(i=>`<div class="border-t border-slate-800 pt-2 mt-2 text-xs space-y-1">
+      <div><span class="sev-${i.severity} rounded px-1.5 py-0.5 text-[10px] uppercase">${i.severity}</span> <b>${esc(i.name)}</b></div>
+      ${i.element?`<div><code>${esc(i.element)}</code></div>`:''}<div class="text-slate-300">${esc(i.description)}</div>
+      ${i.suggested_investigation.length?`<div class="text-slate-400">Investigate: ${i.suggested_investigation.map(esc).join(' · ')}</div>`:''}
+      ${i.suggestion?`<div class="text-emerald-300">Suggestion <span class="text-slate-500">(not applied automatically)</span>: ${esc(i.suggestion)}</div>`:''}</div>`).join('')
+    :'<div class="text-xs text-slate-500 mt-2">No issues at this filter.</div>';
+  return `<div class="card p-3 space-y-2">${head}
+    <div class="shot-box"><img loading="lazy" src="/shots/${esc(r.screenshot)}" onclick="zoom(this.src)"></div>
+    <details><summary class="text-sm">${iss.length} issue(s)</summary>${list}</details>
+    <details><summary class="text-sm">Metrics &amp; typography</summary>${metricsHTML(r.metrics)}</details></div>`;
+}
+function metricsHTML(m){
+  if(!m||!m.meta)return ''; const p=m.perf||{}, n=m.network||{};
+  const f=(v,u='ms')=>v==null?'<span class="text-slate-500">not measurable here</span>':v+u;
+  let h='<div class="text-xs space-y-2 mt-2">';
+  h+=`<div><b>Performance</b> <span class="text-slate-500">(measured via browser APIs)</span><br>TTFB ${f(p.ttfb)} · DCL ${f(p.domContentLoaded)} · Load ${f(p.load)} · LCP ${f(p.lcp)} · CLS ${f(p.cls,'')}</div>`;
+  h+=`<div><b>Network</b><br>${n.requests||0} requests · ${n.failed||0} failed · ${n.http_errors||0} HTTP ≥400 · ≈${Math.round((n.declared_bytes||0)/1024)} KB declared <span class="text-slate-500">(Content-Length; estimate)</span></div>`;
+  if((n.largest||[]).length)h+=`<div>${n.largest.map(x=>`<div><code>${esc(x.url)}</code> ${Math.round(x.size/1024)} KB</div>`).join('')}</div>`;
+  if((m.typography||[]).length)h+=`<div><b>Typography</b>${m.typography.map(t=>`<div>${esc(t.family)} · ${esc(t.size)} · w${esc(t.weight)} · lh ${esc(t.lineHeight)} · ls ${esc(t.letterSpacing)} <span class="text-slate-500">×${t.count}</span></div>`).join('')}</div>`;
+  if((m.fonts||[]).length)h+=`<div><b>Fonts</b> ${m.fonts.map(x=>`${esc(x.family)} (${esc(x.status)})`).join(', ')}</div>`;
+  if((m.notes||[]).length)h+=`<div class="text-amber-300">${m.notes.map(esc).join('<br>')}</div>`;
+  h+=`<div class="text-slate-500">${esc((m.emulation||{}).note||'')}</div></div>`; return h;
+}
+let syncing=false;
+document.addEventListener('scroll',e=>{
+  const t=e.target; if(!$('#sync').checked||syncing||!(t.classList&&t.classList.contains('shot-box')))return;
+  const max=t.scrollHeight-t.clientHeight, ratio=max>0?t.scrollTop/max:0; syncing=true;
+  $$('.shot-box').forEach(b=>{if(b!==t)b.scrollTop=ratio*(b.scrollHeight-b.clientHeight)});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>syncing=false));
+},true);
+
+// ---------- breakpoints ----------
+async function scanBp(){
+  const url=$('#bpurl').value.trim()||$('#url').value.trim(); $('#bpBtn').disabled=true; $('#bpout').innerHTML='<div class="text-slate-400 text-sm">Scanning… this can take a while.</div>';
+  try{
+    const r=await api('/api/breakpoints','POST',{url,browser:$('#bpbrowser').value,min_width:+$('#bpmin').value,max_width:+$('#bpmax').value,step:+$('#bpstep').value,height:+$('#bph').value});
+    const ranges=r.problem_ranges.length?r.problem_ranges.map(x=>`<span class="sev-high rounded px-2 py-0.5">${x.from}–${x.to}px</span>`).join(' '):'<span class="text-emerald-300">No problem widths detected in this range.</span>';
+    $('#bpout').innerHTML=`<div class="card p-3 space-y-3"><div class="text-sm"><b>Problem width ranges:</b> ${ranges}</div>
+      <table class="w-full text-xs"><thead class="text-slate-400"><tr><th class="text-left">Width</th><th>H-scroll</th><th>Overflowing el.</th><th>Overlaps</th><th>Clipped text</th><th>Broken img</th></tr></thead><tbody>
+      ${r.rows.map(x=>{const bad=x.hscroll||x.overflow||x.overlaps||x.clipped;return `<tr class="${bad?'bg-red-950/40':''} text-center"><td class="text-left">${x.width}px</td><td>${x.hscroll?'⚠ '+x.scrollWidth:'—'}</td><td>${x.overflow}</td><td>${x.overlaps}</td><td>${x.clipped}</td><td>${x.broken_images}</td></tr>`}).join('')}
+      </tbody></table></div>`;
+  }catch(e){$('#bpout').innerHTML=`<div class="text-red-300 text-sm">${esc(e.message)}</div>`}
+  $('#bpBtn').disabled=false;
+}
+
+// ---------- live ----------
+let live=null;
+async function liveStart(){
+  const p=PRESETS.find(x=>x.id===$('#lpreset').value); $('#lstart').disabled=true;
+  try{
+    if(live)await liveStop();
+    const r=await api('/api/live','POST',{url:$('#lurl').value.trim()||$('#url').value.trim(),browser:$('#lbrowser').value,width:p.width,height:p.height,dpr:1,mobile:p.mobile,touch:p.touch});
+    live={id:r.id,w:r.width,h:r.height}; $('#livebox').classList.remove('hidden'); showFrame(r);
+  }catch(e){alert(e.message)}
+  $('#lstart').disabled=false;
+}
+function showFrame(r){ if(r.frame)$('#lframe').src='data:image/jpeg;base64,'+r.frame; $('#lmeta').textContent=(r.title||'')+' — '+(r.url||'')+(r.error?' ⚠ '+r.error:''); if(r.url)$('#lnav').value=r.url; }
+let busy=false;
+async function liveAct(a){ if(!live||busy)return; busy=true; try{showFrame(await api(`/api/live/${live.id}/act`,'POST',a))}catch(e){$('#lmeta').textContent='⚠ '+e.message} busy=false; }
+async function liveStop(){ if(!live)return; const id=live.id; live=null; $('#livebox').classList.add('hidden'); try{await api('/api/live/'+id,'DELETE')}catch(e){} }
+$('#lframe').addEventListener('click',e=>{ if(!live)return; const r=e.target.getBoundingClientRect(); liveAct({op:'click',x:(e.clientX-r.left)*live.w/r.width,y:(e.clientY-r.top)*live.h/r.height}); });
+$('#lframe').addEventListener('wheel',e=>{ if(!live)return; e.preventDefault(); liveAct({op:'scroll',dy:e.deltaY}); },{passive:false});
+
+// ---------- compare ----------
+async function loadCompare(){
+  const rs=await api('/api/results'); const opt=rs.map(r=>`<option value="${r.id}">${new Date(r.created*1000).toLocaleString()} · ${esc(r.url)} · ${r.browser} ${esc(r.device)}</option>`).join('');
+  $('#cmpA').innerHTML=opt; $('#cmpB').innerHTML=opt; if(rs.length>1)$('#cmpB').selectedIndex=1;
+}
+async function runDiff(){
+  try{
+    const r=await api('/api/diff','POST',{a:$('#cmpA').value,b:$('#cmpB').value,threshold:+$('#cmpT').value,ignore_noise:$('#cmpN').checked});
+    $('#cmpout').innerHTML=`<div class="card p-3 space-y-3"><div class="text-sm"><b>${r.percent}%</b> pixels differ (${r.changed.toLocaleString()} / ${r.total.toLocaleString()})
+      ${r.size_mismatch?`<span class="text-amber-300"> · sizes differ: A ${r.size_a.join('×')} vs B ${r.size_b.join('×')} (padded with white)</span>`:''}</div>
+      <div class="grid md:grid-cols-3 gap-3">
+        <div><div class="text-xs text-slate-400 mb-1">A</div><div class="shot-box"><img src="${r.a_url}" onclick="zoom(this.src)"></div></div>
+        <div><div class="text-xs text-slate-400 mb-1">Difference (red)</div><div class="shot-box"><img src="${r.diff_url}" onclick="zoom(this.src)"></div></div>
+        <div><div class="text-xs text-slate-400 mb-1">B</div><div class="shot-box"><img src="${r.b_url}" onclick="zoom(this.src)"></div></div></div>
+      <div class="text-xs text-slate-500">Tip: dynamic content (ads, carousels, timestamps) causes false positives — raise the threshold or compare static pages.</div></div>`;
+  }catch(e){$('#cmpout').innerHTML=`<div class="text-red-300 text-sm">${esc(e.message)}</div>`}
+}
+
+// ---------- history ----------
+async function loadHistory(){
+  const ss=await api('/api/sessions');
+  $('#hist').innerHTML=ss.length?ss.map(s=>`<div class="card p-3 flex justify-between items-center gap-2 flex-wrap">
+    <div><b>${esc(s.url)}</b><div class="text-xs text-slate-400">${new Date(s.created*1000).toLocaleString()} · ${esc(s.status)} · ${s.done}/${s.total}</div></div>
+    <div class="flex gap-2"><button class="btn2" onclick="openSession('${s.id}')">Open</button><button class="btn2" onclick="delSession('${s.id}')">Delete</button></div></div>`).join('')
+    :'<div class="text-slate-400 text-sm">No sessions yet.</div>';
+}
+function openSession(id){ $$('.tab')[0].click(); lastSig=''; watch(id); }
+async function delSession(id){ if(!confirm('Delete this session and its screenshots?'))return; await api('/api/sessions/'+id,'DELETE'); loadHistory(); }
+</script>
+</body>
+</html>

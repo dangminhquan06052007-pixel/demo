@@ -1,0 +1,11 @@
+ 
+ chạy code: 
+
+ cd devscope
+python -m venv .venv
+# Windows:  .venv\Scripts\activate
+# Mac/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium firefox webkit
+# Linux cần thêm thư viện hệ thống:  playwright install --with-deps
+python run.py
